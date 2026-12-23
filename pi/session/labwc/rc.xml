@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Window settings for the picture frame. No screen blanking is started here,
+     so the display stays on. Ctrl+Alt+Delete (with a keyboard) ends the session. -->
+<labwc_config>
+  <keyboard>
+    <keybind key="C-A-Delete"><action name="Exit" /></keybind>
+  </keyboard>
+  <windowRules>
+    <windowRule identifier="*" serverDecoration="no" />
+  </windowRules>
+</labwc_config>

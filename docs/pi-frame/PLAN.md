@@ -1,3 +1,5 @@
+> **Done differently.** This was the early plan for a Pi 3. The frame was built for a Pi 4 with a 1024×600 screen. See [`pi/README.md`](../../pi/README.md) for how it works now.
+
 # Plan: Raspberry Pi 3 picture frame
 
 Assumes the recommendations in [DECISIONS.md](DECISIONS.md). Steps 1–5 are code done and checked on the Mac. Steps 6–9 need the Pi.

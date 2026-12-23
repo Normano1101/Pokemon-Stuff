@@ -1,9 +1,11 @@
 import { Scene } from 'phaser';
 import {
-    PEOPLE, POKEMON, PHOTO_AREA, SCALE, CAPTION, FILENAME,
+    PEOPLE, POKEMON, SCALE, CAPTION, FILENAME,
     LOOP, PARADE_ORDER, WALK_GAP, WALK_SPEED, RETURN_SPEED, SPIN_STOPS, SPIN_STEP_MS, SONGS, VOLUME,
     WAVE_TILES, WAVE_FPS, CENTRE_TREE, TREE_COLOURS
 } from '../photoConfig';
+import { wantsFrame, VIEW_AREA } from '../mode';
+import { StreamedSong } from '../StreamedSong';
 
 const TILE = 32;
 // Rows of every sprite sheet: down, left, right, up (4 frames each).
@@ -32,7 +34,10 @@ export class Photo extends Scene {
         [...PEOPLE, ...POKEMON].forEach(({ key, file, frameWidth, frameHeight }) => {
             this.load.spritesheet(key, `assets/sprites/${file}`, { frameWidth, frameHeight });
         });
-        SONGS.forEach((file, i) => this.load.audio(`song-${i}`, `assets/songs/${file}`));
+        // The picture frame streams its songs instead (see playSong).
+        if (!wantsFrame) {
+            SONGS.forEach((file, i) => this.load.audio(`song-${i}`, `assets/songs/${file}`));
+        }
     }
 
     create() {
@@ -43,12 +48,18 @@ export class Photo extends Scene {
         // Right now that's grass, then flowers, then trees on top.
         // The waves go straight after the bottom (ground) layer, so flowers and
         // trees still draw over them.
-        map.layers.forEach((layer, i) => {
+        if (wantsFrame) this.addFlatLayers(map, tileset);
+        else map.layers.forEach((layer, i) => {
             const drawn = map.createLayer(layer.name, tileset, 0, 0);
             if (i === 0) this.addWaves(drawn);
         });
 
         if (CENTRE_TREE) this.addTree(CENTRE_TREE);
+        // Everything needed from the huge tileset is copied by now: free its memory.
+        if (wantsFrame) {
+            map.destroy();
+            this.textures.remove('tiles');
+        }
 
         this.chars = {};
         [...POKEMON, ...PEOPLE].forEach((c) => {
@@ -66,7 +77,7 @@ export class Photo extends Scene {
             this.chars[c.key] = sprite;
         });
 
-        const { x, y, width, height } = PHOTO_AREA;
+        const { x, y, width, height } = VIEW_AREA;
         this.cameras.main.setScroll(x, y);
 
         if (CAPTION) {
@@ -126,7 +137,7 @@ export class Photo extends Scene {
 
     // Song bar across the top, like the old game's: title, then < ▶ || >.
     createSongBar() {
-        const { width } = PHOTO_AREA;
+        const { width } = VIEW_AREA;
         const barX = 10;
         const barY = 8;
         const barW = width - 20;
@@ -164,6 +175,8 @@ export class Photo extends Scene {
             button.on('pointerdown', onClick);
             button.on('pointerover', () => button.setFillStyle(0x666666));
             button.on('pointerout', () => button.setFillStyle(0x444444));
+            // A finger doesn't hover, so go back to normal when it lifts.
+            if (wantsFrame) button.on('pointerup', () => button.setFillStyle(0x444444));
         };
 
         addButton(0, '<', () => this.selectSong(-1));
@@ -202,7 +215,7 @@ export class Photo extends Scene {
     play() {
         if (!this.started) {
             this.started = true;
-            this.goFullscreen();
+            if (!wantsFrame) this.goFullscreen(); // the frame already is
             this.keepScreenOn();
         }
 
@@ -262,7 +275,7 @@ export class Photo extends Scene {
 
     // Cover every water tile with an animated copy of itself that has moving
     // wave lines on it (see WAVE_TILES in photoConfig.js).
-    addWaves(layer) {
+    addWaves(layer, onlyInView = false) {
         WAVE_TILES.forEach((tileId, row) => {
             this.anims.create({
                 key: `waves-${tileId}`,
@@ -274,10 +287,47 @@ export class Photo extends Scene {
         layer.forEachTile((tile) => {
             // Tiled numbers tiles from 1, Phaser's tile.index matches that.
             if (!WAVE_TILES.includes(tile.index)) return;
+            if (onlyInView && !this.inView(tile)) return;
             this.add.sprite(tile.pixelX, tile.pixelY, 'waves')
                 .setOrigin(0, 0)
                 .play(`waves-${tile.index}`);
         });
+    }
+
+    // Picture frame only: the same map, but each layer's still tiles are joined
+    // into one picture up front. Drawing two pictures and the few visible waves
+    // is far less work for the Pi than hundreds of tiles every frame.
+    addFlatLayers(map, tileset) {
+        const { x, y, width, height } = VIEW_AREA;
+        const flatten = (key, layers) => {
+            const canvas = this.textures.createCanvas(key, width, height);
+            layers.forEach((layer) => layer.data.flat().forEach((tile) => {
+                const from = tileset.getTileTextureCoordinates(tile.index);
+                if (!from || !this.inView(tile)) return;
+                const ctx = canvas.context;
+                ctx.save();
+                ctx.translate(tile.pixelX - x + TILE / 2, tile.pixelY - y + TILE / 2);
+                ctx.rotate(tile.rotation);
+                ctx.scale(tile.flipX ? -1 : 1, tile.flipY ? -1 : 1);
+                ctx.drawImage(tileset.image.getSourceImage(), from.x, from.y, TILE, TILE,
+                    -TILE / 2, -TILE / 2, TILE, TILE);
+                ctx.restore();
+            }));
+            canvas.refresh();
+            this.add.image(x, y, key).setOrigin(0, 0);
+        };
+
+        // Same order as the normal display: ground, waves, everything else.
+        const [ground, ...rest] = map.layers;
+        flatten('flat-ground', [ground]);
+        this.addWaves({ forEachTile: (fn) => ground.data.flat().forEach(fn) }, true);
+        flatten('flat-rest', rest);
+    }
+
+    // Is any part of this map tile on screen?
+    inView({ pixelX, pixelY }) {
+        const { x, y, width, height } = VIEW_AREA;
+        return pixelX + TILE > x && pixelX < x + width && pixelY + TILE > y && pixelY < y + height;
     }
 
     // Build the centre tree out of tileset tiles. It's one picture (not map tiles)
@@ -348,7 +398,9 @@ export class Photo extends Scene {
             this.song.destroy();
         }
         this.songIndex = index;
-        this.song = this.sound.add(`song-${index}`, { volume: VOLUME });
+        this.song = wantsFrame
+            ? new StreamedSong(`song-${index}`, `assets/songs/${encodeURIComponent(SONGS[index])}`, VOLUME)
+            : this.sound.add(`song-${index}`, { volume: VOLUME });
         // When a song ends, move on to the next one.
         this.song.once('complete', () => {
             this.playSong((this.songIndex + 1) % SONGS.length);
@@ -508,7 +560,7 @@ export class Photo extends Scene {
     }
 
     savePhoto() {
-        const { width, height } = PHOTO_AREA;
+        const { width, height } = VIEW_AREA;
         this.game.renderer.snapshotArea(0, 0, width, height, (image) => {
             // Upscale with nearest-neighbor so the pixel art stays sharp.
             const canvas = document.createElement('canvas');

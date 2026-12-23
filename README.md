@@ -21,6 +21,8 @@ npm run build    # makes the dist/ folder
 
 Host `dist/` anywhere that serves static files (GitHub Pages, Netlify, or `npm run preview` on your local network). Then open it on the device and press ▶.
 
+To run it as a real picture frame on a Raspberry Pi with a touchscreen, see **[pi/README.md](pi/README.md)**.
+
 ## What it does
 
 | | |
@@ -34,6 +36,7 @@ Host `dist/` anywhere that serves static files (GitHub Pages, Netlify, or `npm r
 | **Song ends** | The next song starts. The three songs repeat forever. |
 | **Standing still** | The Pokémon never leave their spots and keep stepping in place. Norman and Mariah step in place too whenever they're standing (before Play and when paused). |
 | **S key** | Downloads a high-res still picture (`us.png`, 3840×2880) for printing. |
+| **`?frame` in the URL** | The Raspberry Pi picture frame: the same garden, closer up, for a 1024×600 touchscreen. Songs are streamed to save memory. |
 | **`?game` in the URL** | Opens the old interactive game (menu, song player, Mimikyu and Dragonite patrol). |
 
 ## Changing things
@@ -45,7 +48,7 @@ Almost everything lives in **[`src/game/photoConfig.js`](src/game/photoConfig.js
 - **The walk.** `LOOP` is the rectangle they walk around (in map tiles), `PARADE_ORDER` is who walks (Norman and Mariah; add a Pokémon key to make it walk too), `WALK_GAP` is the tiles between them, `WALK_SPEED` is tiles per second (`RETURN_SPEED` when ↺ sends them home). `SPIN_STOPS` lists the sides where they stop for a spin (`[]` for never), and `SPIN_STEP_MS` is how long each turn of the spin lasts.
 - **Music.** `SONGS` lists files in `public/assets/songs/`, and `VOLUME` sets the volume.
 - **Text.** `CAPTION` is optional text on the picture. Set it to `''` to hide it.
-- **What's on screen.** `PHOTO_AREA` is the part of the 1024×1024 map that fills the screen. `SCALE` sets the size of the downloaded PNG.
+- **What's on screen.** `PHOTO_AREA` is the part of the 1024×1024 map that fills the screen. `SCALE` sets the size of the downloaded PNG. `FRAME_AREA` and `FRAME_FPS_LIMIT` are for the Raspberry Pi frame.
 
 ### Redoing Norman's or Mariah's sprite
 
@@ -68,6 +71,9 @@ It prints the new frame size. Put that in `frameWidth` / `frameHeight` in `photo
 ```
 index.html                  page shell (full-window, black background)
 src/game/main.js            Phaser setup; picks the display or the old game (?game)
+src/game/mode.js            reads ?frame and ?game from the URL
+src/game/StreamedSong.js    plays songs on the Raspberry Pi frame
+pi/                         Raspberry Pi setup: install, start at boot, undo
 src/game/photoConfig.js     all the settings above
 src/game/scenes/Photo.js    the picture-frame display (song bar, music, walking)
 src/game/scenes/Game.js     the old interactive game

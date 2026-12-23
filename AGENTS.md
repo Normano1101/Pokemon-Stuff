@@ -6,9 +6,10 @@ Guidance for coding agents working in this repo. Human-facing docs are in [READM
 
 A personal gift: a Phaser 4 + Vite web page meant to run on a tablet or phone inside a picture frame. By default it shows Norman and Mariah (the owner and his partner) in a flower garden with six Pokémon and a song bar on top (`< ▶ || >`). ▶ starts the music and **only Norman and Mariah** walk clockwise around the tree in the middle. The Pokémon stay on their spots. Anyone standing still (all Pokémon, and the couple before Play or when paused) plays the idle step-in-place animation. Keep that experience working above all else.
 
-There are two modes, chosen in `src/game/main.js`:
+There are three modes, chosen from the URL in `src/game/mode.js`:
 
 - **Display (default):** canvas is `PHOTO_AREA` size (640×480), and the only scene is `Photo`. `Scale.FIT` stretches it to the window.
+- **Picture frame (`?frame`):** the same `Photo` scene on a 512×300 canvas (`FRAME_AREA`), shown at exactly 2× on the Raspberry Pi 4's 1024×600 touchscreen. Everything that differs is behind `wantsFrame`: flat map layers, streamed songs, touch styles.
 - **Legacy game (`?game` in the URL):** 1024×768 canvas, scenes `Preloader → MainMenu → Game`. This is the original Mimikyu and Dragonite patrol with a song player. Leave it working, but it's secondary.
 
 ## Commands
@@ -18,11 +19,12 @@ npm install
 npm run dev       # Vite dev server, port 5173 (vite.config.js)
 npm run build     # production build into dist/
 npm run preview   # serve dist/
+pi/frame.sh build # Raspberry Pi build into ~/frame-build (no source maps: they run out of memory on the 1 GB Pi)
 ```
 
 There are no tests or linter. To verify a change, run `npm run build`, then load the page and look at it. Headless Chrome works for screenshots (`/Applications/Google Chrome.app` exists on the owner's machine). Click the song bar's buttons to test (in canvas pixels, the bar is at y 8–52 and the buttons start at x 396, 46 px apart: `<`, `▶`, `||`, `>`, `↺`). The scene can be inspected with `window.game.scene.getScene('Photo')`, which exposes `walking`, `paused`, `joined`, `song`, `songIndex`, `distance`, `songLabel` and `chars`.
 
-When you build to check for errors, pass `--outDir` pointing somewhere outside the repo. `dist/` is committed (see below), and a stray build rewrites it.
+When you build to check for errors, pass `--outDir` pointing somewhere outside the repo.
 
 ## Code map
 
@@ -30,6 +32,9 @@ When you build to check for errors, pass `--outDir` pointing somewhere outside t
 |---|---|
 | `src/game/photoConfig.js` | Every user-tunable setting: sprites and poses, walk loop, parade order, speed, songs, hint and caption, visible map area, PNG export scale. Prefer adding settings here over hard-coding them in scenes. |
 | `src/game/scenes/Photo.js` | The display scene. `createSongBar()` draws the bar; `play()` / `pause()` / `selectSong()` drive music and walking. The first `play()` runs `gatherIntoLoop()` (pose → nearest loop spot), then per-frame `update()` moves only `PARADE_ORDER` along `pointOnLoop()`. When the pair's centre (`groupCentre()`) crosses the middle of a side in `SPIN_STOPS`, it snaps there and `spinAll()` turns each walker clockwise from its walking direction (4 facings, `SPIN_STEP_MS` each). `spinId` cancels a spin on pause or restart. `restart()` (↺) stops the song and sets `returning` so `update()` walks the pair back to `homeDistance` the short way round at `RETURN_SPEED` (facing backwards via `OPPOSITE` when going anticlockwise). `finishReturn()` then resets `joined` so the next Play behaves like the first. If the pose is at a stop (`startsAtStop`), the first Play spins before walking. Pokémon are never moved after `create`. Also fullscreen, Wake Lock and S-key PNG export (`savePhoto`). |
+| `src/game/mode.js` | Reads `?frame` / `?game`. Exports `wantsFrame`, `wantsGame` and `VIEW_AREA` (the visible map area for the current mode). |
+| `src/game/StreamedSong.js` | Frame only. One `<audio>` element with the parts of a Phaser sound that `Photo.js` uses. Phaser's Web Audio unpacks all songs (~160 MB), and its HTML5 player locks on touchscreens until the first tap. |
+| `pi/` | Raspberry Pi kiosk: `frame.sh` (build, install, enable, disable, uninstall, status) and `session/` (labwc session, systemd user services, nginx, Chromium flags, speaker choice). See `pi/README.md`. |
 | `src/game/scenes/Game.js` | Legacy game. Note that `startDance` relies on `tweens.timeline`, which Phaser 4 doesn't have, so that branch just logs a warning. |
 | `src/game/main.js` | Phaser config. Uses `type: CANVAS` on purpose (the full tileset exceeds WebGL texture limits on some browsers) and `pixelArt: true`. |
 | `index.html` | Page shell with full-window black background and no scrollbars. |
@@ -46,12 +51,13 @@ When you build to check for errors, pass `--outDir` pointing somewhere outside t
   - `UMBREON.png` is the regular colouring. `UMBREON_SHINY.png` (blue rings) is a spare.
 - **Keep pixel art crisp.** Display sprites at integer scale (`scale: 1`) and leave `pixelArt: true` on.
 - **Assets the page loads must be in `public/assets/`.** `PokemonStuff/` is a source library and isn't served in builds. `dist/` is regenerated on every build, so never keep originals only in `dist/`.
+- **`Photo.js` draws the map two ways.** The normal display uses tile layers, and the frame uses `addFlatLayers()`. A change to the map drawing has to work in both.
 - **Audio only starts after a user gesture.** Keep music behind the first tap.
 - **Users of this repo are not professional developers.** Keep code readable, comment the "why", and put knobs in `photoConfig.js` with a short comment each.
 
 ## Repo quirks (don't "fix" without asking)
 
-- `node_modules/` (~4k files) and `dist/` are committed and there's no `.gitignore`. Don't add or remove them from git, or rewrite history, unless the owner asks.
+- `.gitignore` leaves out `node_modules/`, `dist/` and `.DS_Store`, but a few such files were committed before it existed. Don't remove them from git, or rewrite history, unless the owner asks.
 - `RPGRubyStuff/pokemon-essentials` and `template-vite` are gitlinks (embedded repos) with no `.gitmodules`. They're empty checkouts, so leave them alone.
 - `PokemonStuff/Graphics/` is a large copy of Pokémon Essentials graphics. Don't bulk-modify it.
 - The older drawings `originals/Gemini *.png` carry a Gemini watermark in the bottom-right frame, which `--fix-watermark` swaps out. The `New_*` drawings in use now don't have one.

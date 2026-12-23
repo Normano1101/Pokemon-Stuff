@@ -1,0 +1,9 @@
+[Unit]
+Description=Pokemon picture frame: fullscreen browser
+After=pokemon-frame-web.service pipewire.service wireplumber.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=%h/.config/pokemon-frame/run-browser
+Restart=always
+RestartSec=3

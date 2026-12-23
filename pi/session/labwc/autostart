@@ -1,0 +1,6 @@
+# Runs when the frame's session opens. systemd restarts either one if it crashes.
+systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+systemctl --user restart pokemon-frame-web.service
+systemctl --user restart pokemon-frame-browser.service
+# In the background, so the picture never waits for the speakers.
+"$HOME/.config/pokemon-frame/choose-speaker" 2>&1 | logger -t pokemon-frame-speaker &

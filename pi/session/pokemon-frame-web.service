@@ -1,0 +1,8 @@
+[Unit]
+Description=Pokemon picture frame: local web server
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/sbin/nginx -e stderr -p %h/.local/share/pokemon-frame/ -c %h/.config/pokemon-frame/nginx.conf
+Restart=always
+RestartSec=2

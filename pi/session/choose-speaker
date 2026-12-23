@@ -1,0 +1,16 @@
+#!/bin/sh
+# Send sound to the touchscreen's own speakers (over HDMI) when it has them.
+# If the screen has no HDMI sound, whatever output the Pi already uses is kept.
+VOLUME="${FRAME_SPEAKER_VOLUME:-0.8}"   # 0 to 1. The game adds its own VOLUME on top.
+
+for try in 1 2 3 4 5 6 7 8 9 10; do
+    id=$(wpctl status -n | sed -n '/Sinks:/,/Sources:/p' | grep 'alsa_output.*hdmi' \
+        | grep -oE '[0-9]+\.' | head -n 1 | tr -d .)
+    if [ -n "$id" ]; then
+        wpctl set-default "$id" && wpctl set-volume "$id" "$VOLUME"
+        echo "Using the screen's HDMI sound (output $id)."
+        exit 0
+    fi
+    sleep 1
+done
+echo "No HDMI sound found. Keeping the current output."

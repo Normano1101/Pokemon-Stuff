@@ -1,0 +1,29 @@
+#!/bin/sh
+# Opens the garden fullscreen in Chromium. Started by pokemon-frame-browser.service.
+URL="http://127.0.0.1:8080/?frame"
+PROFILE="$HOME/.local/share/pokemon-frame/chromium"
+mkdir -p "$PROFILE"
+rm -f "$PROFILE"/Singleton*          # left behind if the power was cut
+
+# Wait for the local web server.
+curl -sf -o /dev/null --retry 30 --retry-delay 1 --retry-connrefused "$URL" || exit 1
+
+# Autoplay is allowed so the very first tap on Play makes sound. The game itself
+# still never plays anything until Play is tapped.
+# The host rule cuts the browser off from the internet: the frame is fully offline.
+exec "${CHROMIUM:-/usr/bin/chromium}" \
+    --user-data-dir="$PROFILE" \
+    --kiosk --start-fullscreen \
+    --ozone-platform=wayland \
+    --autoplay-policy=no-user-gesture-required \
+    --no-first-run --noerrdialogs \
+    --disable-session-crashed-bubble --hide-crash-restore-bubble \
+    --disable-pinch --overscroll-history-navigation=0 \
+    --disable-features=Translate \
+    --disable-component-update --disable-sync --disable-background-networking \
+    --check-for-update-interval=31536000 \
+    --password-store=basic \
+    --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE 127.0.0.1" \
+    --renderer-process-limit=1 \
+    --disk-cache-size=20000000 \
+    "$@" "$URL"

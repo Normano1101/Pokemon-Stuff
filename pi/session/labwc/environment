@@ -1,0 +1,2 @@
+# Keeps the session alive when no screen is plugged in.
+LABWC_FALLBACK_OUTPUT=NOOP-1

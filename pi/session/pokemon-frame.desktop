@@ -1,0 +1,4 @@
+[Desktop Entry]
+Type=Application
+Name=Pokemon Picture Frame
+Exec=@HOME@/.config/pokemon-frame/start-session

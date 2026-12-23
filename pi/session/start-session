@@ -1,0 +1,9 @@
+#!/bin/sh
+# The picture-frame login session: just the garden, no desktop or panel.
+# LightDM runs this instead of the normal desktop once autostart is on.
+export WLR_DRM_FORCE_LIBLIFTOFF=1   # same setting the Raspberry Pi desktop uses
+
+labwc -C "$HOME/.config/pokemon-frame/labwc"
+
+# The session is over: stop the parts it started.
+systemctl --user stop pokemon-frame-browser.service pokemon-frame-web.service

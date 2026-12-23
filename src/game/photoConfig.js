@@ -94,6 +94,14 @@ export const VOLUME = 0.6;
 // Keep width <= 1024 and height <= 768. Default frames the flower garden.
 export const PHOTO_AREA = { x: 192, y: 208, width: 640, height: 480 };
 
+// The same thing for the Raspberry Pi picture frame (?frame in the URL).
+// Exactly half of its 1024x600 screen, so every map pixel becomes a crisp 2x2
+// block. It has to include the whole walking loop.
+export const FRAME_AREA = { x: 256, y: 270, width: 512, height: 300 };
+// Most pictures per second on the frame. 0 = as many as the screen shows (60).
+// Try 31 if the Pi ever struggles or runs hot (gives a steady 30).
+export const FRAME_FPS_LIMIT = 0;
+
 // Each map pixel becomes SCALE x SCALE pixels in the saved PNG.
 // 640x480 at 6x = 3840x2880 → about 12.8" x 9.6" at 300 DPI.
 export const SCALE = 6;
