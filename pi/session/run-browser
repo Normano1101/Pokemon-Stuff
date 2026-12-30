@@ -1,6 +1,6 @@
 #!/bin/sh
 # Opens the garden fullscreen in Chromium. Started by pokemon-frame-browser.service.
-URL="http://127.0.0.1:8080/?frame"
+URL="http://127.0.0.1:8080/home/"
 PROFILE="$HOME/.local/share/pokemon-frame/chromium"
 mkdir -p "$PROFILE"
 rm -f "$PROFILE"/Singleton*          # left behind if the power was cut

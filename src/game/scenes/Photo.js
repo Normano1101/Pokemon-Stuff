@@ -153,7 +153,7 @@ export class Photo extends Scene {
             .setScrollFactor(0)
             .setDepth(depth);
 
-        const buttons = 5;
+        const buttons = wantsFrame ? 6 :5;
         const firstBtnX = barX + barW - 10 - btnW * buttons - gap * (buttons - 1);
         this.songLabelMaxWidth = firstBtnX - (barX + 12) - 8;
         this.songLabel = this.add.text(barX + 12, barY + barH / 2, '', {
@@ -184,7 +184,7 @@ export class Photo extends Scene {
         addButton(2, '||', () => this.pause());
         addButton(3, '>', () => this.selectSong(1));
         addButton(4, '↺', () => this.restart(), '26px');
-
+        if (wantsFrame) addButton(5, '⌂', () => { this.pause(); window.location.href = '/home/'; }, '26px');
         this.updateSongLabel();
     }
 

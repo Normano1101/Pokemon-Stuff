@@ -41,6 +41,7 @@ copy_files() {
     chmod +x "$CONFIG"/{start-session,run-browser,choose-speaker}
     cp "$HERE"/session/*.service "$UNITS/"
     ln -sfn "$SITE" "$DATA/site"
+    ln -sfn "$HOME/launcher-build" "$DATA/launcher"
     systemctl --user daemon-reload
 }
 
